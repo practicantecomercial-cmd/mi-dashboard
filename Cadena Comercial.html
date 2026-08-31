@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Estructura de Precios y Márgenes</title>
+<style>
+  :root{
+    --blue:#123c61;
+    --blue-dark:#0a2540;
+    --gold:#c9962f;
+    --gold-dark:#a97a1f;
+    --cell-edit:#d8e8f5;
+    --cell-edit-border:#a9c9e0;
+    --border:#d7e0e6;
+    --pos:#1a7a3a;
+    --neg:#c0392b;
+    --neu:#555;
+    --banner-gold:#f0dca3;
+    --chain-navy:#123c61;
+    --ink:#20303a;
+    --muted:#6b7a83;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Segoe UI",Calibri,Arial,sans-serif;background:#f7f9fa;color:var(--ink);padding:24px;font-size:13px;}
+
+  .page-title{font-size:22px;font-weight:800;color:var(--blue-dark);letter-spacing:.2px;margin-bottom:16px;text-align:left;}
+
+  .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .zone-wrap{display:flex;align-items:center;gap:10px;}
+  .zone-wrap label{font-weight:700;font-size:13px;}
+  select.zone-sel{background:#fff;border:1px solid var(--border);padding:6px 12px;font-size:13px;width:200px;border-radius:6px;color:var(--ink);}
+  .pdf-btn{background:var(--ink);color:#fff;font-weight:700;border:none;padding:10px 22px;font-size:13px;cursor:pointer;border-radius:6px;letter-spacing:.3px;}
+  .pdf-btn:hover{background:#000;}
+
+  .second-row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px;}
+  .prod-box{flex:1;background:#fff;border:1px solid var(--border);border-radius:6px;padding:9px 14px;}
+  .prod-box input{width:100%;border:none;background:transparent;font-size:13px;outline:none;font-weight:700;color:var(--ink);}
+  .prod-box input::placeholder{color:var(--muted);font-weight:400;}
+  .unds-wrap{display:flex;align-items:center;gap:10px;white-space:nowrap;}
+  .unds-wrap label{font-weight:700;font-size:13px;}
+  .unds-box{background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 12px;}
+  .unds-box input{width:44px;border:none;background:transparent;font-size:13px;font-weight:700;text-align:center;outline:none;}
+
+  .instructions{background:#f7f9fa;border:1px solid var(--border);border-radius:8px;padding:14px 20px;margin-bottom:16px;}
+  .instructions h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:9px;font-weight:700;}
+  .instructions ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;}
+  .instructions li{font-size:12.5px;color:var(--ink);line-height:1.45;}
+  .instructions .swatch-inline{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--cell-edit);border:1px solid var(--cell-edit-border);vertical-align:middle;margin:0 2px;}
+
+  /* MODE BAR */
+  .mode-bar{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(20,40,50,.04);}
+  .mode-group-label{font-weight:700;font-size:10.5px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;padding:0 14px;border-right:1px solid var(--border);display:flex;align-items:center;white-space:nowrap;background:#f2f6f7;}
+  .mode-group{display:flex;align-items:center;border-right:1px solid var(--border);}
+  .mode-group:last-child{border-right:none;}
+  .mode-opt{display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;font-size:13px;border-right:1px solid #eef2f4;transition:background .12s;}
+  .mode-opt:last-child{border-right:none;}
+  .mode-opt:hover{background:#eef6f9;}
+  .mode-opt input[type=radio]{cursor:pointer;accent-color:var(--blue);width:14px;height:14px;}
+
+  /* MODE TOGGLE (Precio <-> Costo Objetivo / Markup <-> Markdown) - neutro, con acento dorado */
+  .mode-toggle{position:relative;display:flex;width:200px;height:32px;border-radius:16px;background:#eef2f4;border:1px solid var(--border);padding:3px;cursor:pointer;user-select:none;}
+  .mode-toggle.sm{width:150px;}
+  .mode-toggle-thumb{position:absolute;top:3px;left:3px;width:calc(50% - 3px);height:calc(100% - 6px);border-radius:13px;background:#fff;border:1.5px solid var(--gold);box-shadow:0 1px 2px rgba(20,40,50,.12);transition:transform .18s ease;}
+  .mode-toggle[data-mode="1"] .mode-toggle-thumb{transform:translateX(100%);}
+  .mode-toggle-opt{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted);transition:color .15s;white-space:nowrap;}
+  .mode-toggle-opt.active{color:var(--gold-dark);}
+  .mode-banner{background:linear-gradient(180deg,var(--banner-gold),#dcb670);text-align:center;font-weight:700;font-size:12.5px;letter-spacing:1px;padding:8px;border-radius:8px;margin:10px 0 20px;color:#5c3f0a;box-shadow:0 1px 2px rgba(20,40,50,.06);}
+
+  .main-content{display:flex;gap:28px;align-items:flex-start;}
+  .table-panel{flex:0 0 auto;}
+  .diagram-panel{flex:1;min-width:520px;}
+
+  /* Card wrapper around the whole chain table */
+  .chain-card{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(20,40,50,.06);width:500px;}
+
+  .chain-header{background:linear-gradient(180deg,var(--chain-navy),var(--blue-dark));font-weight:700;font-size:12.5px;color:#f4e6c8;text-align:center;padding:9px 0;letter-spacing:.5px;}
+
+  .chain-body{padding:10px;}
+
+  .chains-row{display:flex;gap:10px;}
+  .chain-col{flex:1;min-width:0;}
+
+  /* Filas de dos columnas (DEX / DIM) */
+  .step{display:flex;gap:10px;margin-bottom:6px;}
+  .val{border-radius:6px;border:1px solid var(--border);font-weight:700;font-size:14px;text-align:center;padding:9px 4px;display:flex;align-items:center;justify-content:center;gap:3px;background:#fbfcfc;color:var(--ink);}
+  .val.edit{background:var(--cell-edit);border-color:var(--cell-edit-border);}
+  .val input{flex:1;min-width:0;width:100%;border:none;background:transparent;font-weight:700;font-size:14px;text-align:center;outline:none;font-family:inherit;padding:0;color:var(--ink);}
+  .val .unit{font-weight:700;font-size:11.5px;color:var(--blue-dark);}
+  .name{flex:1;background:#fff;border:1px solid var(--border);border-radius:6px;font-weight:700;font-size:15px;display:flex;align-items:center;padding:8px 12px;color:var(--ink);}
+
+  .chains-row .val{width:88px;flex:0 0 88px;}
+
+  .pct-row{display:flex;gap:10px;margin-bottom:6px;}
+  .pct-row .val{width:88px;flex:0 0 88px;font-size:12px;padding:5px 4px;}
+  .pct-row .val input{font-size:12px;}
+  .pct-row .val .unit{font-size:11px;}
+  .pct-row .spacer{flex:1;}
+
+  /* Filas de ancho completo (Costo base / Mayoristas / Minoristas / PVP) */
+  .full-step{display:flex;gap:10px;margin-bottom:6px;}
+  .full-step .val{width:180px;flex:0 0 180px;}
+  .full-step .full-name{flex:1;background:transparent;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;padding:8px 8px;color:var(--ink);}
+  .full-pct{display:flex;gap:10px;margin-bottom:6px;}
+  .full-pct .val{width:180px;flex:0 0 180px;font-size:12px;padding:5px 4px;}
+  .full-pct .val input{font-size:12px;}
+  .full-pct .spacer{flex:1;}
+
+  .divider{height:1px;background:var(--border);margin:8px 0;}
+
+  /* Diagram */
+  .diag-card{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(20,40,50,.06);}
+  .diag-card-title{background:linear-gradient(180deg,var(--blue),var(--blue-dark));color:#fff;font-weight:700;font-size:13px;padding:10px 14px;text-align:center;letter-spacing:.3px;}
+  .diag-card-body{padding:14px 16px 12px;}
+  .diag-card-body svg{display:block;width:100%;height:300px;}
+
+  @media print{
+    @page{size:A4 landscape;margin:6mm;}
+    .pdf-btn{display:none;}
+    .instructions{display:none;}
+    body{padding:6mm;font-size:11px;background:#fff;}
+    .main-content{flex-wrap:nowrap;}
+    .diagram-panel{min-width:0;}
+    .diag-card-body svg{height:180px;}
+    .chain-card,.diag-card{box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+
+<h1 class="page-title">Cadena Comercial</h1>
+
+<div class="top-bar">
+  <div class="zone-wrap">
+    <label>Seleccionar Zona</label>
+    <select class="zone-sel">
+      <option value="" disabled selected hidden></option>
+      <option>Lima</option><option>Norte</option><option>Sur</option><option>Centro</option>
+    </select>
+  </div>
+  <button class="pdf-btn" onclick="window.print()">GUARDAR PDF</button>
+</div>
+
+<div class="second-row">
+  <div class="prod-box"><input type="text" id="prodName" placeholder="Espacio para escribir el nombre del producto" oninput="update()"></div>
+  <div class="unds-wrap">
+    <label>Unds por presentacion</label>
+    <div class="unds-box"><input type="number" id="unidades" value="24" min="1" oninput="update()"></div>
+  </div>
+</div>
+
+<div class="instructions">
+  <h3>Instrucciones de uso</h3>
+  <ol>
+    <li>Los campos con fondo <span class="swatch-inline"></span> celeste corresponden a los valores editables por el usuario.</li>
+    <li>Antes de generar el documento en PDF, se recomienda seleccionar la Zona correspondiente e ingresar el nombre del producto.</li>
+    <li>Puede cambiar el campo "Unds por presentación" según la cantidad de unidades que corresponda a la presentación del producto.</li>
+    <li>El precio unitario de PVP varía en función de las Unidades por Presentación configuradas.</li>
+  </ol>
+</div>
+
+<div class="mode-bar">
+  <div class="mode-group-label">Modo</div>
+  <div style="display:flex;align-items:center;padding:8px 16px;">
+    <div class="mode-toggle" id="modeToggle" data-mode="0">
+      <div class="mode-toggle-thumb"></div>
+      <span class="mode-toggle-opt active" id="modeToggleOptLeft" onclick="setModeToggle(0)">Precio</span>
+      <span class="mode-toggle-opt" id="modeToggleOptRight" onclick="setModeToggle(1)">Costo Objetivo</span>
+    </div>
+    <input type="radio" name="appMode" value="calcMargen" checked style="display:none;">
+    <input type="radio" name="appMode" value="calcPrecio" style="display:none;">
+  </div>
+  <div class="mode-group-label" style="border-left:1px solid var(--border);"> % Margen </div>
+  <div style="display:flex;align-items:center;padding:8px 16px;">
+    <div class="mode-toggle sm" id="pctToggle" data-mode="0">
+      <div class="mode-toggle-thumb"></div>
+      <span class="mode-toggle-opt active" id="pctToggleOptLeft" onclick="setPctToggle(0)">Markup</span>
+      <span class="mode-toggle-opt" id="pctToggleOptRight" onclick="setPctToggle(1)">Markdown</span>
+    </div>
+    <input type="radio" name="pctMode" value="markup" checked style="display:none;">
+    <input type="radio" name="pctMode" value="markdown" style="display:none;">
+  </div>
+</div>
+<div class="mode-banner" id="modeBanner">INGRESAR PRECIO</div>
+
+<div class="main-content">
+  <div class="table-panel">
+    <div class="chain-card">
+      <div class="chain-header" id="chainHeader">PEUSAC</div>
+      <div class="chain-body">
+
+        <!-- Costo base: fila única de ancho completo -->
+        <div class="full-step">
+          <div class="val edit" id="base-cell" style="flex-direction:column;gap:2px;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="base" value="50" step="0.01" min="0" oninput="update()"></div>
+            <div id="baseSinIgvNote" style="font-size:9.5px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 42.37</div>
+          </div>
+          <div class="full-name" id="nameCell" style="font-size:14px;line-height:1.25;text-align:center;">Costo Total de la Presentación del producto</div>
+        </div>
+
+        <!-- Margen base -> DEX / DIM -->
+        <div class="chains-row">
+          <div class="chain-col">
+            <div class="pct-row" style="margin-bottom:6px;">
+              <div class="val" id="pcell-dex-margin" style="width:100%;flex:1;"><span id="mg-dex">—</span></div>
+            </div>
+            <div class="step">
+              <div class="val edit" id="pcell-dex" style="width:88px;flex:0 0 88px;flex-direction:column;gap:1px;">
+                <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-dex" value="60" step="0.01" min="0" oninput="update()"></div>
+                <div id="dexSinIgvNote" style="font-size:8.5px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>
+              </div>
+              <div class="name">DEX</div>
+            </div>
+            <div class="pct-row" style="margin-top:6px;">
+              <div class="val" id="pcell-dexmay-margin" style="width:100%;flex:1;"><span id="mg-dexmay">—</span></div>
+            </div>
+          </div>
+          <div class="chain-col">
+            <div class="pct-row" style="margin-bottom:6px;">
+              <div class="val" id="pcell-dim-margin" style="width:100%;flex:1;"><span id="mg-dim">—</span></div>
+            </div>
+            <div class="step">
+              <div class="val edit" id="pcell-dim" style="width:88px;flex:0 0 88px;flex-direction:column;gap:1px;">
+                <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-dim" value="60" step="0.01" min="0" oninput="update()"></div>
+                <div id="dimSinIgvNote" style="font-size:8.5px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>
+              </div>
+              <div class="name">DIM</div>
+            </div>
+            <div class="pct-row" style="margin-top:6px;">
+              <div class="val" id="pcell-may-margin" style="width:100%;flex:1;"><span id="mg-may">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Mayoristas / Minoristas / PVP: filas únicas de ancho completo -->
+        <div class="full-step">
+          <div class="val edit" id="pcell-may" style="flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-may" value="70" step="0.01" min="0" oninput="update()"></div>
+            <div id="maySinIgvNote" style="font-size:9px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>
+          </div>
+          <div class="full-name">MAYORISTAS</div>
+        </div>
+
+        <div class="full-pct">
+          <div class="val" id="pcell-min-margin"><span id="mg-min">—</span></div>
+          <div class="spacer"></div>
+        </div>
+
+        <div class="full-step">
+          <div class="val edit" id="pcell-min" style="flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-min" value="80" step="0.01" min="0" oninput="update()"></div>
+            <div id="minSinIgvNote" style="font-size:9px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>
+          </div>
+          <div class="full-name">MINORISTAS</div>
+        </div>
+
+        <div class="full-pct">
+          <div class="val" id="pcell-pvp-margin"><span id="mg-pvp">—</span></div>
+          <div class="spacer"></div>
+        </div>
+
+        <div class="full-step">
+          <div class="val edit" id="pcell-pvp" style="flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-pvp" value="5" step="0.01" min="0" oninput="update()"></div>
+            <div id="pvpSinIgvNote" style="font-size:9px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>
+          </div>
+          <div class="full-name">PVP</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-panel">
+    <div class="diag-card">
+      <div class="diag-card-title" id="diagTitle">PEUSAC</div>
+      <div class="diag-card-body"><svg id="diagSvg" viewBox="0 0 920 220" height="220"></svg></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Canales en orden de la cadena. dex y dim parten del costo base;
+// mayoristas toma como costo la venta de DIM; minoristas la de mayoristas; pvp la de minoristas.
+const ORDER = ['dex','dim','may','min','pvp'];
+const IS_PVP = {pvp:true};
+
+const DEF_BASE    = 50;
+const DEF_PRICES  = {dex:60, dim:60, may:70, min:80, pvp:5};
+const DEF_MARGINS = {dex:20, dim:20, may:14.3, min:14.3, pvp:6.25};
+
+// En modo "Ingresar margen", el PVP es especial: tanto el precio final como el
+// margen se pueden editar. Esta variable indica cuál de los dos mandó el último cambio.
+let pvpEditSource = 'margin';
+
+// ── HELPERS ───────────────────────────────────────────────────────────
+function num(id, fallback=0){
+  const el = document.getElementById(id);
+  if(!el) return fallback;
+  const raw = el.value ?? el.textContent ?? '';
+  if(raw === '') return fallback;
+  const parsed = parseFloat(raw.toString().replace(/[^0-9.\-]/g,''));
+  return isNaN(parsed) ? fallback : parsed;
+}
+function appMode(){return document.querySelector('input[name="appMode"]:checked').value;}
+
+function setPctToggle(val){
+  const idx = Number(val);
+  const radios = document.querySelectorAll('input[name="pctMode"]');
+  radios[idx].checked = true;
+
+  document.getElementById('pctToggle').setAttribute('data-mode', idx);
+  document.getElementById('pctToggleOptLeft').classList.toggle('active', idx===0);
+  document.getElementById('pctToggleOptRight').classList.toggle('active', idx===1);
+
+  update();
+}
+
+function setModeToggle(val){
+  const idx = Number(val);
+  const radios = document.querySelectorAll('input[name="appMode"]');
+  radios[idx].checked = true;
+
+  document.getElementById('modeToggle').setAttribute('data-mode', idx);
+  document.getElementById('modeToggleOptLeft').classList.toggle('active', idx===0);
+  document.getElementById('modeToggleOptRight').classList.toggle('active', idx===1);
+
+  switchMode();
+}
+function pctMode(){return document.querySelector('input[name="pctMode"]:checked').value;}
+
+function calcSaleFromMargin(cost, pct){
+  if(pctMode()==='markup') return cost*(1+pct/100);
+  return pct<100 ? cost/(1-pct/100) : 0;
+}
+function reverseSaleFromMargin(sale, pct){
+  if(pctMode()==='markup') return sale/(1+pct/100);
+  return sale*(1-pct/100);
+}
+function calcPct(margin,cost,sale){
+  const base = pctMode()==='markup'?cost:sale;
+  return base>0?((margin/base)*100).toFixed(1)+'%':null;
+}
+function fmtMargin(margin,cost,sale){
+  const p=calcPct(margin,cost,sale);
+  return (margin>=0?'+':'')+'S/ '+margin.toFixed(2)+(p?' ('+p+')':'');
+}
+
+// Calcula todos los valores de la cadena
+function getData(unds){
+  const mode = appMode();
+  const data = {};
+
+  if(mode==='calcMargen'){
+    // Modo "ingresar precio": el costo base se escribe directamente (con IGV) y todo fluye
+    // hacia adelante con normalidad. El valor sin IGV se muestra solo como referencia.
+    const base = num('base', DEF_BASE);
+    ORDER.forEach((key,idx)=>{
+      const cost = (key==='dex'||key==='dim') ? base : data[ORDER[idx-1]].sale;
+      const price = num(`price-${key}`);
+      const sale = IS_PVP[key] ? price*unds : price;
+      const margin = sale - cost;
+      const priceOut = IS_PVP[key] ? sale/unds : sale;
+      data[key] = {cost, sale, margin, price:priceOut};
+    });
+    return {base, data};
+  }
+
+  // Modo "ingresar margen"
+  if(pvpEditSource==='price'){
+    // El precio final de PVP se escribió a mano: se recalcula TODA la cadena hacia atrás
+    // (Minoristas → Mayoristas → DIM → Costo base) usando los márgenes ya definidos en cada paso.
+    const pvpPct = num('mg-input-pvp', DEF_MARGINS.pvp);
+    const minPct = num('mg-input-min', DEF_MARGINS.min);
+    const mayPct = num('mg-input-may', DEF_MARGINS.may);
+    const dimPct = num('mg-input-dim', DEF_MARGINS.dim);
+    const dexPct = num('mg-input-dex', DEF_MARGINS.dex);
+
+    const pvpSale = num('price-pvp', DEF_PRICES.pvp) * unds;
+    const minSale = reverseSaleFromMargin(pvpSale, pvpPct);
+    const maySale = reverseSaleFromMargin(minSale, minPct);
+    const dimSale = reverseSaleFromMargin(maySale, mayPct);
+    const base    = reverseSaleFromMargin(dimSale, dimPct);
+    const dexSale = calcSaleFromMargin(base, dexPct); // rama informativa, no forma parte de la cadena real
+
+    data.dex = {cost:base,    sale:dexSale, margin:dexSale-base,    price:dexSale};
+    data.dim = {cost:base,    sale:dimSale, margin:dimSale-base,    price:dimSale};
+    data.may = {cost:dimSale, sale:maySale, margin:maySale-dimSale, price:maySale};
+    data.min = {cost:maySale, sale:minSale, margin:minSale-maySale, price:minSale};
+    data.pvp = {cost:minSale, sale:pvpSale, margin:pvpSale-minSale, price:pvpSale/unds};
+    return {base, data};
+  }
+
+  // Caso normal: solo se están editando porcentajes (incluido, opcionalmente, el de PVP).
+  // El costo base se deriva del precio/margen de DEX (última referencia absoluta conocida)
+  // y todo fluye hacia adelante desde ahí, con normalidad (con IGV).
+  const dexSale = num('price-dex', DEF_PRICES.dex);
+  const dexPct  = num('mg-input-dex', DEF_MARGINS.dex);
+  const base = reverseSaleFromMargin(dexSale, dexPct);
+
+  ORDER.forEach((key,idx)=>{
+    const cost = (key==='dex'||key==='dim') ? base : data[ORDER[idx-1]].sale;
+    const pct = num(`mg-input-${key}`, DEF_MARGINS[key]);
+    const sale = calcSaleFromMargin(cost, pct);
+    const margin = sale - cost;
+    const price = IS_PVP[key] ? sale/unds : sale;
+    data[key] = {cost, sale, margin, price};
+  });
+  return {base, data};
+}
+
+// ── SWITCH MODE ───────────────────────────────────────────────────────
+// Solo el campo activo (precio o margen, según el modo) recibe fondo azul (clase "edit").
+function rebuildEditableCell(cellId, spanId, mode, kind, key, currentVal){
+  const cell = document.getElementById(cellId);
+  if(kind==='price'){
+    const noteId = `${key}SinIgvNote`;
+    const noteHtml = `<div id="${noteId}" style="font-size:${key==='dex'||key==='dim'?'8.5px':'9px'};font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>`;
+    if(mode==='calcMargen'){
+      cell.className = 'val edit';
+      cell.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="${spanId}" value="${currentVal}" step="0.01" min="0" oninput="update()"></div>${noteHtml}`;
+    } else {
+      cell.className = 'val';
+      cell.innerHTML = `<span id="${spanId}">S/ ${currentVal.toFixed(2)}${IS_PVP[key]?' /und':''}</span>${noteHtml}`;
+    }
+  } else { // margin
+    if(mode==='calcMargen'){
+      cell.className = 'val';
+      cell.innerHTML = `<span id="${spanId}">—</span>`;
+    } else {
+      cell.className = 'val edit';
+      cell.innerHTML = `<input type="number" id="mg-input-${key}" value="${currentVal}" step="0.1" min="0" max="99.9" oninput="update()"><span class="unit">%</span>`;
+    }
+  }
+}
+
+function pvpPriceInput(){ pvpEditSource = 'price'; update(); }
+function pvpMarginInput(){ pvpEditSource = 'margin'; update(); }
+
+function switchMode(){
+  const mode = appMode();
+
+  const baseCell = document.getElementById('base-cell');
+  if(mode==='calcMargen'){
+    const currentBase = num('base', DEF_BASE);
+    baseCell.className = 'val edit';
+    baseCell.style.flexDirection = 'column';
+    baseCell.style.gap = '2px';
+    baseCell.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="base" value="${currentBase}" step="0.01" min="0" oninput="update()"></div><div id="baseSinIgvNote" style="font-size:9.5px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>`;
+  } else {
+    const baseValue = num('base', DEF_BASE);
+    baseCell.className = 'val';
+    baseCell.style.flexDirection = 'column';
+    baseCell.style.gap = '2px';
+    baseCell.innerHTML = `<span id="base">S/ ${baseValue.toFixed(2)}</span><div id="baseSinIgvNote" style="font-size:9.5px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>`;
+  }
+
+  ['dex','dim','may','min'].forEach(key=>{
+    const currentPrice = num(`price-${key}`, DEF_PRICES[key]);
+    rebuildEditableCell(`pcell-${key}`, `price-${key}`, mode, 'price', key, currentPrice);
+
+    const mgSpan = document.getElementById(`mg-${key}`);
+    const mgMatch = mgSpan ? mgSpan.textContent.match(/\(([-\d.]+)%\)/) : null;
+    const currentMargin = num(`mg-input-${key}`, mgMatch ? parseFloat(mgMatch[1]) : DEF_MARGINS[key]);
+    rebuildEditableCell(`pcell-${key}-margin`, `mg-${key}`, mode, 'margin', key, currentMargin);
+  });
+
+  // Margen comparativo DEX -> Mayoristas (informativo): en modo "ingresar margen" también
+  // se puede editar libremente como una nota/objetivo; no recalcula el resto de la cadena.
+  const dexMayCell = document.getElementById('pcell-dexmay-margin');
+  const dexMaySpan = document.getElementById('mg-dexmay');
+  const dexMayMatch = dexMaySpan ? dexMaySpan.textContent.match(/\(([-\d.]+)%\)/) : null;
+  const currentDexMayMargin = num('mg-input-dexmay', dexMayMatch ? parseFloat(dexMayMatch[1]) : 20);
+  if(mode==='calcMargen'){
+    dexMayCell.className = 'val';
+    dexMayCell.innerHTML = `<span id="mg-dexmay">—</span>`;
+  } else {
+    dexMayCell.className = 'val edit';
+    dexMayCell.innerHTML = `<input type="number" id="mg-input-dexmay" value="${currentDexMayMargin}" step="0.1" min="0" max="99.9" oninput="update()"><span class="unit">%</span>`;
+  }
+
+  // PVP: en modo "ingresar precio" se comporta como los demás canales (precio editable,
+  // margen calculado). En modo "ingresar margen" AMBOS campos quedan editables: el que se
+  // toque por última vez manda sobre el otro (ver pvpEditSource).
+  const pvpPriceCell = document.getElementById('pcell-pvp');
+  const pvpMarginCell = document.getElementById('pcell-pvp-margin');
+  const currentPvpPrice = num('price-pvp', DEF_PRICES.pvp);
+  const pvpMgSpan = document.getElementById('mg-pvp');
+  const pvpMgMatch = pvpMgSpan ? pvpMgSpan.textContent.match(/\(([-\d.]+)%\)/) : null;
+  const currentPvpMargin = num('mg-input-pvp', pvpMgMatch ? parseFloat(pvpMgMatch[1]) : DEF_MARGINS.pvp);
+
+  if(mode==='calcMargen'){
+    rebuildEditableCell('pcell-pvp', 'price-pvp', mode, 'price', 'pvp', currentPvpPrice);
+    rebuildEditableCell('pcell-pvp-margin', 'mg-pvp', mode, 'margin', 'pvp', currentPvpMargin);
+  } else {
+    pvpEditSource = 'margin';
+    pvpPriceCell.className = 'val edit';
+    pvpPriceCell.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:3px;"><span class="unit">S/</span><input type="number" id="price-pvp" value="${currentPvpPrice}" step="0.01" min="0" oninput="pvpPriceInput()"><span class="unit">/und</span></div><div id="pvpSinIgvNote" style="font-size:9px;font-weight:600;color:#3c6a80;">Sin IGV: S/ 0.00</div>`;
+    pvpMarginCell.className = 'val edit';
+    pvpMarginCell.innerHTML = `<input type="number" id="mg-input-pvp" value="${currentPvpMargin}" step="0.1" min="0" max="99.9" oninput="pvpMarginInput()"><span class="unit">%</span>`;
+  }
+
+  document.getElementById('modeBanner').textContent = mode==='calcMargen' ? 'INGRESAR PRECIO' : 'COSTO OBJETIVO';
+  update();
+}
+
+// ── UPDATE ────────────────────────────────────────────────────────────
+function update(){
+  const unds = num('unidades');
+  const mode = appMode();
+  const {base, data} = getData(unds);
+
+  if(mode==='calcMargen'){
+    ['dex','dim','may','min','pvp'].forEach(key=>{
+      const mgEl = document.getElementById(`mg-${key}`);
+      if(mgEl){
+        const d = data[key];
+        mgEl.textContent = fmtMargin(d.margin, d.cost, d.sale);
+        mgEl.style.color = d.margin>0.001?'#1a7a3a':d.margin<-0.001?'#c0392b':'#333';
+      }
+    });
+  } else {
+    ['dex','dim','may','min'].forEach(key=>{
+      const prEl = document.getElementById(`price-${key}`);
+      if(prEl) prEl.textContent = 'S/ '+data[key].price.toFixed(2);
+    });
+    // PVP: el campo que NO se está editando se actualiza para reflejar el cálculo;
+    // el campo activo se deja tal cual lo escribió el usuario.
+    const d = data.pvp;
+    if(pvpEditSource==='margin'){
+      const priceEl = document.getElementById('price-pvp');
+      if(priceEl) priceEl.value = d.price.toFixed(2);
+    } else {
+      const marginEl = document.getElementById('mg-input-pvp');
+      if(marginEl){
+        const baseVal = pctMode()==='markup' ? d.cost : d.sale;
+        const pctVal = baseVal>0 ? (d.margin/baseVal*100) : 0;
+        marginEl.value = pctVal.toFixed(1);
+      }
+    }
+    const baseEl = document.getElementById('base');
+    if(baseEl) baseEl.textContent = 'S/ '+base.toFixed(2);
+  }
+
+  const igvNoteEl = document.getElementById('baseSinIgvNote');
+  if(igvNoteEl) igvNoteEl.textContent = 'Sin IGV: S/ '+(base/1.18).toFixed(2);
+
+  ['dex','dim','may','min','pvp'].forEach(key=>{
+    const noteEl = document.getElementById(`${key}SinIgvNote`);
+    if(noteEl) noteEl.textContent = 'Sin IGV: S/ '+(data[key].price/1.18).toFixed(2);
+  });
+
+  // Comparativo informativo: margen de MAYORISTAS visto desde DEX (no forma parte de la cadena de costos real)
+  // Solo se recalcula automáticamente en modo "ingresar precio"; en "ingresar margen" es un campo
+  // editable libre (el usuario puede escribir su propio valor de referencia).
+  if(mode==='calcMargen'){
+    const dexMayMargin = data.may.sale - data.dex.sale;
+    const dexMayEl = document.getElementById('mg-dexmay');
+    if(dexMayEl){
+      dexMayEl.textContent = fmtMargin(dexMayMargin, data.dex.sale, data.may.sale);
+      dexMayEl.style.color = dexMayMargin>0.001?'#1a7a3a':dexMayMargin<-0.001?'#c0392b':'#333';
+    }
+  }
+
+  const name = document.getElementById('prodName').value || 'PEUSAC';
+  document.getElementById('chainHeader').textContent = name;
+  document.getElementById('diagTitle').textContent = name;
+  buildDiag(base, data, unds, name);
+}
+
+// ── SVG DIAGRAM ───────────────────────────────────────────────────────
+const NS='http://www.w3.org/2000/svg';
+function mk(tag,a={}){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e;}
+
+function buildDiag(base, data, unds, name){
+  const svg=document.getElementById('diagSvg');
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+
+  const mid='arr0';
+  const defs=mk('defs');
+  const marker=mk('marker',{id:mid,viewBox:'0 0 8 8',refX:'7',refY:'4',markerWidth:'5',markerHeight:'5',orient:'auto'});
+  marker.appendChild(mk('path',{d:'M0,0 L8,4 L0,8 z',fill:'#2f7391'}));
+  defs.appendChild(marker);svg.appendChild(defs);
+
+  const vDex=data.dex.sale, vDim=data.dim.sale, vMay=data.may.sale, vMin=data.min.sale, vPvp=data.pvp.sale;
+  const baseSinIGV = base / 1.18; // solo para la nota informativa, no afecta el cálculo
+
+  const P ={x:70,  y:102};
+  const D ={x:235, y:42};
+  const DM={x:235, y:163};
+  const MA={x:480, y:102};
+  const MI={x:675, y:102};
+  const PV={x:860, y:102};
+  const NW=92, NH=38;
+
+  function arrow(x1,y1,x2,y2){
+    svg.appendChild(mk('line',{x1,y1,x2,y2,stroke:'#2f7391','stroke-width':'1.8','marker-end':`url(#${mid})`}));
+  }
+  function arcArrow(x1,y1,x2,y2,bend){
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    svg.appendChild(mk('path',{d:`M${x1},${y1} Q${mx},${my+bend} ${x2},${y2}`,
+      stroke:'#2f7391','stroke-width':'1.8',fill:'none','stroke-dasharray':'6,3','marker-end':`url(#${mid})`}));
+    return {bx:mx, by:my+bend*0.55};
+  }
+  function node(cx,cy,label,val){
+    svg.appendChild(mk('rect',{x:cx-NW/2,y:cy-NH/2,width:NW,height:NH,rx:4,fill:'#fff',stroke:'#b0c8d6','stroke-width':'1.2'}));
+    const ty=val!==null?cy-8:cy+4;
+    const t=mk('text',{x:cx,y:ty,'text-anchor':'middle','font-size':'13','font-weight':'700',fill:'#111','font-family':'Segoe UI,sans-serif'});
+    t.textContent=label; svg.appendChild(t);
+    if(val!==null){
+      const t2=mk('text',{x:cx,y:cy+10,'text-anchor':'middle','font-size':'13',fill:'#444','font-family':'Segoe UI,sans-serif'});
+      t2.textContent='S/ '+val.toFixed(2); svg.appendChild(t2);
+    }
+  }
+  function bdg(cx,cy,margin,cost,sale){
+    const txt=fmtMargin(margin,cost,sale);
+    const w=Math.max(txt.length*6+14, 80), h=22;
+    svg.appendChild(mk('rect',{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:4,fill:'#f4fbff',stroke:'#9bb8d1','stroke-width':'1.2'}));
+    const t=mk('text',{x:cx,y:cy+6,'text-anchor':'middle','font-size':'13','font-weight':'700','font-family':'Segoe UI,sans-serif',
+      fill:margin>0.001?'#1a7a3a':margin<-0.001?'#c0392b':'#333'});
+    t.textContent=txt; svg.appendChild(t);
+  }
+
+  arrow(P.x+NW/2,  P.y-10,  D.x-NW/2,  D.y+8);
+  arrow(P.x+NW/2,  P.y+10,  DM.x-NW/2, DM.y-8);
+  arrow(D.x+NW/2,  D.y+8,   MA.x-NW/2, MA.y-12);
+  arrow(DM.x+NW/2, DM.y-8,  MA.x-NW/2, MA.y+12);
+  const bp1=arcArrow(D.x+NW/2,  D.y,  MI.x-NW/2, MI.y-10, -60);
+  const bp2=arcArrow(DM.x+NW/2, DM.y, MI.x-NW/2, MI.y+10,  60);
+  arrow(MA.x+NW/2, MA.y,    MI.x-NW/2, MI.y);
+  arrow(MI.x+NW/2, MI.y,    PV.x-NW/2, PV.y);
+
+  bdg((P.x+D.x)/2-12,  (P.y+D.y)/2-40,   vDex-base, base, vDex);
+  bdg((P.x+DM.x)/2-12, (P.y+DM.y)/2+40,  vDim-base, base, vDim);
+  bdg((D.x+MA.x)/2,    (D.y+MA.y)/2-24,  vMay-vDex, vDex, vMay);
+  bdg((DM.x+MA.x)/2,   (DM.y+MA.y)/2+24, vMay-vDim, vDim, vMay);
+  bdg(bp1.bx,           bp1.by-18,         vMin-vDex, vDex, vMin);
+  bdg(bp2.bx,           bp2.by+18,         vMin-vDim, vDim, vMin);
+  bdg((MA.x+MI.x)/2,   MA.y-24,           vMin-vMay, vMay, vMin);
+  bdg((MI.x+PV.x)/2,   MI.y-24,           vPvp-vMin, vMin, vPvp);
+
+  function igvNote(cx,cy,val,halfH=NH/2){
+    const t=mk('text',{x:cx,y:cy+halfH+13,'text-anchor':'middle','font-size':'10',fill:'#8a97a0','font-family':'Segoe UI,sans-serif'});
+    t.textContent='(sin IGV: S/ '+(val/1.18).toFixed(2)+')'; svg.appendChild(t);
+  }
+  function nodePvp(cx,cy,label,unitVal,totalVal){
+    const h = NH+18;
+    svg.appendChild(mk('rect',{x:cx-NW/2,y:cy-h/2,width:NW,height:h,rx:4,fill:'#fff',stroke:'#b0c8d6','stroke-width':'1.2'}));
+    const t=mk('text',{x:cx,y:cy-h/2+14,'text-anchor':'middle','font-size':'13','font-weight':'700',fill:'#111','font-family':'Segoe UI,sans-serif'});
+    t.textContent=label; svg.appendChild(t);
+    const t2=mk('text',{x:cx,y:cy+2,'text-anchor':'middle','font-size':'11.5',fill:'#444','font-family':'Segoe UI,sans-serif'});
+    t2.textContent='Unitario: S/ '+unitVal.toFixed(2); svg.appendChild(t2);
+    const t3=mk('text',{x:cx,y:cy+16,'text-anchor':'middle','font-size':'11.5','font-weight':'700',fill:'#1c4f66','font-family':'Segoe UI,sans-serif'});
+    t3.textContent='Total: S/ '+totalVal.toFixed(2); svg.appendChild(t3);
+    return h;
+  }
+
+  node(P.x,  P.y,  'PEUSAC',      base);
+  igvNote(P.x, P.y, base);
+  node(D.x,  D.y,  'DEX',        vDex);
+  igvNote(D.x, D.y, vDex);
+  node(DM.x, DM.y, 'DIM',        vDim);
+  igvNote(DM.x, DM.y, vDim);
+  node(MA.x, MA.y, 'MAYORISTAS', vMay);
+  igvNote(MA.x, MA.y, vMay);
+  node(MI.x, MI.y, 'MINORISTAS', vMin);
+  igvNote(MI.x, MI.y, vMin);
+  const pvpH = nodePvp(PV.x, PV.y, 'PVP', data.pvp.price, vPvp);
+  igvNote(PV.x, PV.y, vPvp, pvpH/2);
+}
+
+switchMode();
+</script>
+</body>
+</html>
