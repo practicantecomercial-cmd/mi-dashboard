@@ -747,16 +747,17 @@ function buildDiag(base, data, unds, name){
     const t=mk('text',{x:cx,y:cy+halfH+13,'text-anchor':'middle','font-size':'10',fill:'#8a97a0','font-family':'Segoe UI,sans-serif'});
     t.textContent='(sin IGV: S/ '+(val/1.18).toFixed(2)+')'; svg.appendChild(t);
   }
-  function nodePvp(cx,cy,label,unitVal,totalVal){
+  function nodeUnitTotal(cx,cy,label,unitVal,totalVal){
+    const w = label==='MAYORISTAS' ? 108 : 100;
     const h = NH+18;
-    svg.appendChild(mk('rect',{x:cx-NW/2,y:cy-h/2,width:NW,height:h,rx:4,fill:'#fff',stroke:'#b0c8d6','stroke-width':'1.2'}));
-    const t=mk('text',{x:cx,y:cy-h/2+14,'text-anchor':'middle','font-size':'13','font-weight':'700',fill:'#111','font-family':'Segoe UI,sans-serif'});
+    svg.appendChild(mk('rect',{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:4,fill:'#fff',stroke:'#b0c8d6','stroke-width':'1.2'}));
+    const t=mk('text',{x:cx,y:cy-h/2+14,'text-anchor':'middle','font-size':'12.5','font-weight':'700',fill:'#111','font-family':'Segoe UI,sans-serif'});
     t.textContent=label; svg.appendChild(t);
-    const t2=mk('text',{x:cx,y:cy+2,'text-anchor':'middle','font-size':'11.5',fill:'#444','font-family':'Segoe UI,sans-serif'});
+    const t2=mk('text',{x:cx,y:cy+2,'text-anchor':'middle','font-size':'11.2',fill:'#444','font-family':'Segoe UI,sans-serif'});
     t2.textContent='Unitario: S/ '+unitVal.toFixed(2); svg.appendChild(t2);
     const t3=mk('text',{x:cx,y:cy+16,'text-anchor':'middle','font-size':'11.5','font-weight':'700',fill:'#1c4f66','font-family':'Segoe UI,sans-serif'});
     t3.textContent='Total: S/ '+totalVal.toFixed(2); svg.appendChild(t3);
-    return h;
+    return {h,w};
   }
 
   node(P.x,  P.y,  'PEUSAC',      base);
@@ -765,12 +766,15 @@ function buildDiag(base, data, unds, name){
   igvNote(D.x, D.y, vDex);
   node(DM.x, DM.y, 'DIM',        vDim);
   igvNote(DM.x, DM.y, vDim);
-  node(MA.x, MA.y, 'MAYORISTAS', vMay);
-  igvNote(MA.x, MA.y, vMay);
-  node(MI.x, MI.y, 'MINORISTAS', vMin);
-  igvNote(MI.x, MI.y, vMin);
-  const pvpH = nodePvp(PV.x, PV.y, 'PVP', data.pvp.price, vPvp);
-  igvNote(PV.x, PV.y, vPvp, pvpH/2);
+
+  const mayNode = nodeUnitTotal(MA.x, MA.y, 'MAYORISTAS', unds>0 ? vMay/unds : 0, vMay);
+  igvNote(MA.x, MA.y, vMay, mayNode.h/2);
+
+  const minNode = nodeUnitTotal(MI.x, MI.y, 'MINORISTAS', unds>0 ? vMin/unds : 0, vMin);
+  igvNote(MI.x, MI.y, vMin, minNode.h/2);
+
+  const pvpNode = nodeUnitTotal(PV.x, PV.y, 'PVP', data.pvp.price, vPvp);
+  igvNote(PV.x, PV.y, vPvp, pvpNode.h/2);
 }
 
 switchMode();
